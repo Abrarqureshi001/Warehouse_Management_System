@@ -1,0 +1,2341 @@
+<html lang="en"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <meta name="description" content="Warehouse Delivery Tracking System">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    
+    <!-- Lottie -->
+    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+    
+    <!-- JSZip for creating ZIP files -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    
+    <title>Warehouse Delivery Tracking System</title>
+    
+    <style>
+        :root {
+            --primary-white: #ffffff;
+            --secondary-white: #fafafa;
+            --tertiary-white: #f5f5f5;
+            --text-primary: #1a1a1a;
+            --text-secondary: #4a4a4a;
+            --text-muted: #6a6a6a;
+            --accent-primary: #00b4d8; /* Cyan */
+            --accent-secondary: #0077b6; /* Dark Cyan */
+            --accent-success: #06ffa5; /* Bright Green */
+            --accent-warning: #ffb703; /* Orange */
+            --accent-danger: #ef4444; /* Red */
+            --border-light: #e5e7eb;
+            --border-medium: #d1d5db;
+            --shadow-light: rgba(0, 0, 0, 0.08);
+            --shadow-medium: rgba(0, 0, 0, 0.12);
+            --shadow-heavy: rgba(0, 0, 0, 0.16);
+            --gradient-primary: linear-gradient(135deg, #00b4d8, #0077b6);
+            --gradient-secondary: linear-gradient(135deg, #06ffa5, #00b4d8);
+            --gradient-warm: linear-gradient(135deg, #ffb703, #fb8500);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--primary-white);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* Animated Background */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(-45deg, #ffffff, #f8fffe, #f0fdfa, #ecfeff);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Floating Elements */
+        .floating-elements {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .floating-box {
+            position: absolute;
+            background: var(--gradient-primary);
+            border-radius: 20px;
+            opacity: 0.1;
+            animation: float 20s infinite linear;
+        }
+
+        .floating-box:nth-child(1) {
+            width: 80px;
+            height: 80px;
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .floating-box:nth-child(2) {
+            width: 60px;
+            height: 60px;
+            top: 60%;
+            left: 80%;
+            animation-delay: 5s;
+        }
+
+        .floating-box:nth-child(3) {
+            width: 100px;
+            height: 100px;
+            top: 80%;
+            left: 20%;
+            animation-delay: 10s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            33% { transform: translateY(-20px) rotate(120deg); }
+            66% { transform: translateY(20px) rotate(240deg); }
+        }
+
+        /* Glassmorphism Cards */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px var(--shadow-medium);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 30px 80px var(--shadow-heavy);
+            border-color: rgba(0, 180, 216, 0.3);
+        }
+
+        /* Header */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95) !important;
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border-light);
+            box-shadow: 0 4px 20px var(--shadow-light);
+        }
+
+        .navbar-brand {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.5rem;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Buttons */
+        .btn-primary-custom {
+            background: var(--gradient-primary);
+            border: none;
+            color: white;
+            padding: 12px 32px;
+            border-radius: 50px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary-custom:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn-primary-custom:hover:before {
+            left: 100%;
+        }
+
+        .btn-primary-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 180, 216, 0.4);
+        }
+
+        .btn-secondary-custom {
+            background: var(--tertiary-white);
+            border: 2px solid var(--border-medium);
+            color: var(--text-primary);
+            padding: 10px 30px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary-custom:hover {
+            background: white;
+            border-color: var(--accent-primary);
+            color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        /* Forms */
+        .form-control-custom {
+            background: var(--secondary-white);
+            border: 2px solid var(--border-light);
+            border-radius: 16px;
+            padding: 16px 20px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control-custom:focus {
+            background: white;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 4px rgba(0, 180, 216, 0.1);
+        }
+
+        /* Tables */
+        .table-custom {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px var(--shadow-light);
+        }
+
+        .table-custom thead th {
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            padding: 20px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 14px;
+        }
+
+        .table-custom tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        .table-custom tbody tr:hover {
+            background: var(--secondary-white);
+            transform: scale(1.01);
+        }
+
+        /* Status Badges */
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-received {
+            background: linear-gradient(135deg, #e0f2fe, #b3e5fc);
+            color: #0277bd;
+        }
+
+        .status-transit {
+            background: var(--gradient-secondary);
+            color: white;
+            animation: pulse 2s infinite;
+        }
+
+        .status-delivered {
+            background: var(--gradient-secondary);
+            color: white;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 180, 216, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(0, 180, 216, 0); }
+        }
+
+        /* Progress Bars */
+        .progress-custom {
+            height: 12px;
+            border-radius: 50px;
+            background: var(--tertiary-white);
+            border: 1px solid var(--border-light);
+            overflow: hidden;
+        }
+
+        .progress-bar-custom {
+            background: var(--gradient-primary);
+            border-radius: 50px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .progress-bar-custom:after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* Map Container */
+        .map-container {
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px var(--shadow-medium);
+            border: 2px solid var(--border-light);
+        }
+
+        .map-container #map {
+            height: 400px;
+            border-radius: 22px;
+        }
+
+        /* Loading States */
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border-light);
+            border-top: 4px solid var(--accent-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .glass-card {
+                border-radius: 16px;
+                margin: 16px;
+            }
+
+            .btn-primary-custom, .btn-secondary-custom {
+                width: 100%;
+                margin-bottom: 12px;
+            }
+
+            .table-custom {
+                font-size: 14px;
+            }
+
+            .navbar-brand {
+                font-size: 1.2rem;
+            }
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .slide-up {
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Login Animation */
+        .login-animation {
+            background: var(--gradient-primary);
+            border-radius: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-animation:before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: rotate 10s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-bg"></div>
+    
+    <!-- Floating Elements -->
+    <div class="floating-elements">
+        <div class="floating-box"></div>
+        <div class="floating-box"></div>
+        <div class="floating-box"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-box-seam me-2"></i>
+                Warehouse Tracker
+            </a>
+            <div class="d-flex">
+                <span id="userInfo" class="d-none">
+                    <span id="welcomeMessage" class="text-muted me-3"></span>
+                    <button class="btn btn-secondary-custom btn-sm" onclick="logout()">
+                        <i class="bi bi-box-arrow-right me-1"></i>Logout
+                    </button>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Login Page -->
+    <div id="loginPage" class="container" style="padding-top: 100px; min-height: 100vh; display: flex; align-items: center;">
+        <div class="row align-items-center justify-content-center w-100 g-5">
+            <!-- Image Side Panel -->
+            <div class="col-lg-6 d-none d-lg-block">
+                <div class="text-center slide-up">
+                    <div style="background: white; padding: 20px; border-radius: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.08); display: inline-block; margin-bottom: 30px;">
+                        <img src="https://thumbs.dreamstime.com/z/courier-runs-parcel-concept-fast-delivery-element-logo-vector-illustration-flat-style-261227660.jpg" alt="Delivery Concept" class="img-fluid" style="border-radius: 20px; max-height: 350px;">
+                    </div>
+                    <h1 class="fw-bolder text-black" style="font-size: 3.5rem; letter-spacing: -1px; line-height: 1.1;">
+                        Track. Manage.<br>Deliver.
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Login Form Panel -->
+            <div class="col-lg-5">
+                <div class="glass-card slide-up" style="padding: 40px; opacity: 1; transform: translateY(0px); transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
+                    <div class="text-center mb-4">
+                        <!-- Company Logo -->
+                        <div class="mb-4 fade-in">
+                            <div class="d-inline-flex align-items-center justify-content-center mb-2">
+                                <div class="d-flex align-items-center justify-content-center rounded-4 shadow-sm" style="width: 64px; height: 64px; background: var(--gradient-primary);">
+                                    <i class="bi bi-box-seam-fill text-white" style="font-size: 32px;"></i>
+                                </div>
+                                <div class="ms-3 text-start">
+                                    <div style="font-weight: 800; font-size: 24px; line-height: 1.2; color: var(--text-primary); letter-spacing: -0.5px;">LogiTrack</div>
+                                    <div style="font-size: 12px; font-weight: 600; color: var(--accent-primary); letter-spacing: 1px; text-transform: uppercase;">Solutions Inc.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <h2 class="mt-2 mb-2" style="font-weight: 800; color: var(--text-primary);">Welcome Back</h2>
+                        <p class="text-muted">Sign in to access your dashboard</p>
+                    </div>
+                    
+                    <form id="loginForm">
+                        <div class="mb-4">
+                            <label class="form-label fw-bold" style="color: var(--text-primary);">Username</label>
+                            <input type="text" class="form-control form-control-custom" id="username" placeholder="Enter your username" required="">
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label fw-bold" style="color: var(--text-primary);">Password</label>
+                            <input type="password" class="form-control form-control-custom" id="password" placeholder="Enter your password" required="">
+                        </div>
+                        <button type="submit" class="btn btn-primary-custom w-100">
+                            <i class="bi bi-shield-lock me-2"></i>Login
+                        </button>
+                    </form>
+                    
+                    <div class="text-center mt-4">
+                        <small class="text-muted">Demo credentials: admin/admin or user/user</small>
+                    </div>
+                    
+                    <!-- Download Project Button -->
+                    <div class="text-center mt-4">
+                        <button class="btn btn-secondary-custom btn-sm" onclick="downloadProject()">
+                            <i class="bi bi-download me-2"></i>Download Complete Project (ZIP)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="adminDashboard" class="container-fluid" style="display: none; padding-top: 120px;">
+        <div class="container">
+            <div class="fade-in">
+                <div class="glass-card" style="padding: 40px; margin-bottom: 30px; opacity: 1; transform: translateY(0px); transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h2 class="mb-2" style="font-weight: 800; color: var(--text-primary);">
+                                <i class="bi bi-speedometer2 me-3" style="color: var(--accent-primary);"></i>
+                                Admin Dashboard
+                            </h2>
+                            <p class="text-muted mb-0">Manage your warehouse products and deliveries</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Product Form -->
+                <div class="glass-card" style="padding: 40px; margin-bottom: 30px; opacity: 1; transform: translateY(0px); transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
+                    <h4 class="mb-4" style="font-weight: 700; color: var(--text-primary);">
+                        <i class="bi bi-plus-circle me-2" style="color: var(--accent-primary);"></i>
+                        Add New Product
+                    </h4>
+                    <form id="addProductForm">
+                        <div class="row g-4">
+                            <div class="col-lg-6">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold" style="color: var(--text-primary);">Product Name</label>
+                                    <input type="text" class="form-control form-control-custom" id="productName" placeholder="Enter product name" required="">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold" style="color: var(--text-primary);">Order ID</label>
+                                    <input type="text" class="form-control form-control-custom" id="orderId" placeholder="Enter order ID" required="">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold" style="color: var(--text-primary);">Delivery Address</label>
+                                    <textarea class="form-control form-control-custom" id="deliveryAddress" rows="3" placeholder="Enter delivery address" required=""></textarea>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold" style="color: var(--text-primary);">Distance (km)</label>
+                                    <input type="number" class="form-control form-control-custom" id="distance" placeholder="Enter distance" required="">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold" style="color: var(--text-primary);">Status</label>
+                                    <select class="form-control form-control-custom" id="status">
+                                        <option value="Received">Received</option>
+                                        <option value="In Transit">In Transit</option>
+                                        <option value="Delivered">Delivered</option>
+                                    </select>
+                                </div>
+                                <div class="mt-4">
+                                    <button type="submit" class="btn btn-primary-custom">
+                                        <i class="bi bi-plus-circle me-2"></i>Add Product
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Products Table -->
+                <div class="glass-card" style="opacity: 1; transform: translateY(0px); transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
+                    <div class="p-4">
+                        <h4 class="mb-4" style="font-weight: 700; color: var(--text-primary);">
+                            <i class="bi bi-boxes me-2" style="color: var(--accent-primary);"></i>
+                            All Products
+                        </h4>
+                        <div class="table-responsive">
+                            <table class="table table-custom">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Product Name</th>
+                                        <th>Status</th>
+                                        <th>Received Date</th>
+                                        <th>Estimated Delivery</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminProductsTable">
+                                    <!-- Products will be populated here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Dashboard -->
+    <div id="userDashboard" class="container-fluid" style="display: none; padding-top: 120px;">
+        <div class="container">
+            <div class="fade-in">
+                <div class="glass-card" style="padding: 40px; margin-bottom: 30px; opacity: 1; transform: translateY(0px); transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
+                    <div class="row align-items-center">
+                        <div class="col">
+                            <h2 class="mb-2" style="font-weight: 800; color: var(--text-primary);">
+                                <i class="bi bi-truck me-3" style="color: var(--accent-primary);"></i>
+                                Track Your Delivery
+                            </h2>
+                            <p class="text-muted mb-0">Enter your Order ID to track delivery status</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Track Product Form -->
+                <div class="glass-card" style="padding: 40px; margin-bottom: 30px; opacity: 1; transform: translateY(0px); transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
+                    <h4 class="mb-4" style="font-weight: 700; color: var(--text-primary);">
+                        <i class="bi bi-search me-2" style="color: var(--accent-primary);"></i>
+                        Track Product by Order ID
+                    </h4>
+                    <div class="row g-3">
+                        <div class="col-lg-8">
+                            <input type="text" class="form-control form-control-custom" id="trackOrderId" placeholder="Enter Order ID">
+                        </div>
+                        <div class="col-lg-4">
+                            <button class="btn btn-primary-custom w-100" onclick="trackProduct()">
+                                <i class="bi bi-search me-2"></i>Track
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tracking Results -->
+                <div id="trackingResults" style="display: none;">
+                    <!-- Status Details -->
+                    <div class="glass-card" style="padding: 40px; margin-bottom: 30px; opacity: 1; transform: translateY(0px); transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
+                        <h4 class="mb-4" style="font-weight: 700; color: var(--text-primary);">
+                            <i class="bi bi-info-circle me-2" style="color: var(--accent-primary);"></i>
+                            Delivery Status
+                        </h4>
+                        <div id="trackingDetails"></div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div class="glass-card" style="padding: 40px; margin-bottom: 30px; opacity: 1; transform: translateY(0px); transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
+                        <h4 class="mb-4" style="font-weight: 700; color: var(--text-primary);">
+                            <i class="bi bi-graph-up-arrow me-2" style="color: var(--accent-primary);"></i>
+                            Delivery Progress
+                        </h4>
+                        <div class="progress-custom mb-3">
+                            <div id="progressBar" class="progress-bar-custom" style="width: 0%"></div>
+                        </div>
+                        <div class="row text-center">
+                            <div class="col">
+                                <div class="d-flex flex-column align-items-center">
+                                    <div class="status-badge status-received mb-2">
+                                        <i class="bi bi-inbox"></i>
+                                        Received
+                                    </div>
+                                    <small class="text-muted">33%</small>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="d-flex flex-column align-items-center">
+                                    <div class="status-badge status-transit mb-2">
+                                        <i class="bi bi-truck"></i>
+                                        In Transit
+                                    </div>
+                                    <small class="text-muted">66%</small>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="d-flex flex-column align-items-center">
+                                    <div class="status-badge status-delivered mb-2">
+                                        <i class="bi bi-check-circle"></i>
+                                        Delivered
+                                    </div>
+                                    <small class="text-muted">100%</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Map -->
+                    <div class="glass-card" style="padding: 40px; opacity: 1; transform: translateY(0px); transition: 0.6s cubic-bezier(0.4, 0, 0.2, 1);">
+                        <h4 class="mb-4" style="font-weight: 700; color: var(--text-primary);">
+                            <i class="bi bi-geo me-2" style="color: var(--accent-primary);"></i>
+                            Delivery Route
+                        </h4>
+                        <div class="map-container">
+                            <div id="map"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Database simulation
+        class Database {
+            constructor() {
+                this.initDatabase();
+            }
+
+            initDatabase() {
+                if (!localStorage.getItem('users')) {
+                    const users = [
+                        { id: 1, username: 'admin', password: 'admin', role: 'admin' },
+                        { id: 2, username: 'user', password: 'user', role: 'user' }
+                    ];
+                    localStorage.setItem('users', JSON.stringify(users));
+                }
+
+                if (!localStorage.getItem('products')) {
+                    const products = [
+                        {
+                            id: 1,
+                            product_name: 'MacBook Pro',
+                            order_id: 'ORD001',
+                            received_date: new Date().toISOString().split('T')[0],
+                            dispatch_date: null,
+                            delivery_address: '123 Main Street, New York, NY 10001',
+                            distance_km: 250,
+                            estimated_days: 3,
+                            estimated_delivery_date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                            delivered_date: null,
+                            status: 'Received'
+                        },
+                        {
+                            id: 2,
+                            product_name: 'iPhone 15 Pro',
+                            order_id: 'ORD002',
+                            received_date: new Date().toISOString().split('T')[0],
+                            dispatch_date: new Date().toISOString().split('T')[0],
+                            delivery_address: '456 Oak Avenue, Los Angeles, CA 90210',
+                            distance_km: 150,
+                            estimated_days: 2,
+                            estimated_delivery_date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+                            delivered_date: null,
+                            status: 'In Transit'
+                        }
+                    ];
+                    localStorage.setItem('products', JSON.stringify(products));
+                }
+            }
+
+            getUser(username, password) {
+                const users = JSON.parse(localStorage.getItem('users'));
+                return users.find(user => user.username === username && user.password === password);
+            }
+
+            getAllProducts() {
+                return JSON.parse(localStorage.getItem('products'));
+            }
+
+            addProduct(product) {
+                const products = this.getAllProducts();
+                const newProduct = {
+                    id: products.length > 0 ? Math.max(...products.map(p => p.id)) + 1 : 1,
+                    ...product,
+                    received_date: new Date().toISOString().split('T')[0],
+                    estimated_days: Math.ceil(product.distance_km / 100),
+                    estimated_delivery_date: new Date(Date.now() + Math.ceil(product.distance_km / 100) * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+                };
+                products.push(newProduct);
+                localStorage.setItem('products', JSON.stringify(products));
+                return newProduct;
+            }
+
+            updateProductStatus(orderId, newStatus) {
+                const products = this.getAllProducts();
+                const productIndex = products.findIndex(p => p.order_id === orderId);
+                if (productIndex !== -1) {
+                    products[productIndex].status = newStatus;
+                    if (newStatus === 'In Transit') {
+                        products[productIndex].dispatch_date = new Date().toISOString().split('T')[0];
+                    } else if (newStatus === 'Delivered') {
+                        products[productIndex].delivered_date = new Date().toISOString().split('T')[0];
+                    }
+                    localStorage.setItem('products', JSON.stringify(products));
+                    return products[productIndex];
+                }
+                return null;
+            }
+
+            getProductByOrderId(orderId) {
+                const products = this.getAllProducts();
+                return products.find(p => p.order_id === orderId);
+            }
+        }
+
+        // Initialize
+        const db = new Database();
+        let currentUser = null;
+        let map = null;
+
+        // Login functionality
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+            
+            const user = db.getUser(username, password);
+            if (user) {
+                currentUser = user;
+                showDashboard(user.role);
+            } else {
+                showToast('Invalid credentials! Try admin/admin or user/user', 'error');
+            }
+        });
+
+        function showDashboard(role) {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('userInfo').classList.remove('d-none');
+            document.getElementById('welcomeMessage').textContent = `Welcome, ${currentUser.username}!`;
+            
+            if (role === 'admin') {
+                document.getElementById('adminDashboard').style.display = 'block';
+                loadAdminProducts();
+            } else {
+                document.getElementById('userDashboard').style.display = 'block';
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('adminDashboard').style.display = 'none';
+            document.getElementById('userDashboard').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'flex'; // Changed to flex for centering
+            document.getElementById('userInfo').classList.add('d-none');
+            document.getElementById('loginForm').reset();
+            document.getElementById('trackingResults').style.display = 'none';
+            if (map) {
+                map.remove();
+                map = null;
+            }
+        }
+
+        function loadAdminProducts() {
+            const products = db.getAllProducts();
+            const tableBody = document.getElementById('adminProductsTable');
+            tableBody.innerHTML = '';
+
+            products.forEach(product => {
+                const isDelayed = new Date(product.estimated_delivery_date) < new Date() && product.status !== 'Delivered';
+                const rowClass = isDelayed ? 'delayed' : '';
+                
+                const statusBadge = getStatusBadge(product.status);
+                
+                const row = document.createElement('tr');
+                row.className = rowClass;
+                row.innerHTML = `
+                    <td><strong>${product.order_id}</strong></td>
+                    <td>${product.product_name}</td>
+                    <td>${statusBadge}</td>
+                    <td>${product.received_date}</td>
+                    <td>${product.estimated_delivery_date}</td>
+                    <td>
+                        <select class="form-control form-control-custom form-select" onchange="updateProductStatus('${product.order_id}', this.value)">
+                            <option value="Received" ${product.status === 'Received' ? 'selected' : ''}>Received</option>
+                            <option value="In Transit" ${product.status === 'In Transit' ? 'selected' : ''}>In Transit</option>
+                            <option value="Delivered" ${product.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                        </select>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function getStatusBadge(status) {
+            const icons = {
+                'Received': 'bi-inbox',
+                'In Transit': 'bi-truck',
+                'Delivered': 'bi-check-circle'
+            };
+            const classes = {
+                'Received': 'status-received',
+                'In Transit': 'status-transit',
+                'Delivered': 'status-delivered'
+            };
+            return `<span class="status-badge ${classes[status]}"><i class="bi ${icons[status]}"></i>${status}</span>`;
+        }
+
+        document.getElementById('addProductForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const product = {
+                product_name: document.getElementById('productName').value,
+                order_id: document.getElementById('orderId').value,
+                delivery_address: document.getElementById('deliveryAddress').value,
+                distance_km: parseInt(document.getElementById('distance').value),
+                status: document.getElementById('status').value,
+                dispatch_date: null,
+                delivered_date: null
+            };
+
+            db.addProduct(product);
+            this.reset();
+            loadAdminProducts();
+            showToast('Product added successfully!', 'success');
+        });
+
+        function updateProductStatus(orderId, newStatus) {
+            db.updateProductStatus(orderId, newStatus);
+            loadAdminProducts();
+            showToast(`Product ${orderId} status updated to ${newStatus}`, 'success');
+        }
+
+        function trackProduct() {
+            const orderId = document.getElementById('trackOrderId').value.trim();
+            const product = db.getProductByOrderId(orderId);
+            
+            if (product) {
+                showTrackingDetails(product);
+                updateProgressBar(product.status);
+                showMap(product);
+                document.getElementById('trackingResults').style.display = 'block';
+                setTimeout(() => {
+                    window.scrollTo({ 
+                        top: document.getElementById('trackingResults').offsetTop - 100, 
+                        behavior: 'smooth' 
+                    });
+                }, 100);
+            } else {
+                showToast('Product not found! Please check the Order ID.', 'error');
+            }
+        }
+
+        function showTrackingDetails(product) {
+            const isDelayed = new Date(product.estimated_delivery_date) < new Date() && product.status !== 'Delivered';
+            const delayWarning = isDelayed ? `
+                <div class="alert alert-warning d-flex align-items-center" style="background: linear-gradient(135deg, #fff3cd, #ffeaa7); border: none; border-radius: 16px; color: #856404;">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span>This delivery may be delayed</span>
+                </div>
+            ` : '';
+            
+            document.getElementById('trackingDetails').innerHTML = `
+                ${delayWarning}
+                <div class="row g-4">
+                    <div class="col-lg-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="me-3">
+                                <i class="bi bi-box-seam" style="font-size: 2rem; color: var(--accent-primary);"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-1" style="font-weight: 700;">${product.product_name}</h5>
+                                <p class="text-muted mb-0">Order ID: <strong>${product.order_id}</strong></p>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="text-muted small text-uppercase fw-bold">Current Status</label>
+                            <div>${getStatusBadge(product.status)}</div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="mb-3">
+                            <label class="text-muted small text-uppercase fw-bold">Delivery Details</label>
+                            <p class="mb-1"><strong>Received:</strong> ${product.received_date}</p>
+                            <p class="mb-1"><strong>Estimated Delivery:</strong> ${product.estimated_delivery_date}</p>
+                            <p class="mb-0"><strong>Address:</strong> ${product.delivery_address}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateProgressBar(status) {
+            const progressBar = document.getElementById('progressBar');
+            let progress = 0;
+            
+            switch(status) {
+                case 'Received':
+                    progress = 33;
+                    break;
+                case 'In Transit':
+                    progress = 66;
+                    break;
+                case 'Delivered':
+                    progress = 100;
+                    break;
+            }
+            
+            setTimeout(() => {
+                progressBar.style.width = progress + '%';
+            }, 200);
+        }
+
+        function showMap(product) {
+            if (map) {
+                map.remove();
+            }
+            
+            map = L.map('map').setView([40.7128, -74.0060], 10);
+            
+            L.tileLayer('https://maps.geoapify.com/v1/tile/carto/{z}/{x}/{y}.png?&apiKey=5c2dfcdbff424abca01b3e02f9bb1a4c', {
+                attribution: '© OpenStreetMap contributors, © Geoapify'
+            }).addTo(map);
+            
+            const warehouseMarker = L.marker([40.7580, -73.9855]).addTo(map);
+            warehouseMarker.bindPopup('<b>Warehouse Location</b><br>Main Distribution Center').openPopup();
+            
+            const deliveryCoords = getRandomCoordinates([40.7580, -73.9855], product.distance_km);
+            const deliveryMarker = L.marker(deliveryCoords).addTo(map);
+            deliveryMarker.bindPopup(`<b>Delivery Location</b><br>${product.delivery_address}`);
+            
+            L.polyline([
+                [40.7580, -73.9855],
+                deliveryCoords
+            ], {color: '#00b4d8', weight: 4}).addTo(map);
+            
+            const group = new L.featureGroup([warehouseMarker, deliveryMarker]);
+            map.fitBounds(group.getBounds().pad(0.15));
+        }
+
+        function getRandomCoordinates(center, distanceKm) {
+            const earthRadius = 6371;
+            const maxDistance = distanceKm / earthRadius;
+            const randomDistance = Math.random() * maxDistance;
+            const randomBearing = Math.random() * 2 * Math.PI;
+            
+            const lat1 = center[0] * Math.PI / 180;
+            const lon1 = center[1] * Math.PI / 180;
+            
+            const lat2 = Math.asin(Math.sin(lat1) * Math.cos(randomDistance) + 
+                                 Math.cos(lat1) * Math.sin(randomDistance) * Math.cos(randomBearing));
+            const lon2 = lon1 + Math.atan2(Math.sin(randomBearing) * Math.sin(randomDistance) * Math.cos(lat1),
+                                         Math.cos(randomDistance) - Math.sin(lat1) * Math.sin(lat2));
+            
+            return [lat2 * 180 / Math.PI, lon2 * 180 / Math.PI];
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.style.position = 'fixed';
+            toast.style.top = '100px';
+            toast.style.right = '30px';
+            toast.style.zIndex = '9999';
+            toast.style.padding = '16px 24px';
+            toast.style.borderRadius = '16px';
+            toast.style.color = 'white';
+            toast.style.fontWeight = '600';
+            toast.style.boxShadow = '0 20px 60px rgba(0,0,0,0.2)';
+            toast.style.transform = 'translateX(100%)';
+            toast.style.transition = 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
+            
+            switch(type) {
+                case 'success':
+                    toast.style.background = 'linear-gradient(135deg, #06ffa5, #00b4d8)';
+                    break;
+                case 'error':
+                    toast.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+                    break;
+                default:
+                    toast.style.background = 'linear-gradient(135deg, #00b4d8, #0077b6)';
+            }
+            
+            toast.innerHTML = `<i class="bi ${type === 'success' ? 'bi-check-circle' : type === 'error' ? 'bi-x-circle' : 'bi-info-circle'} me-2"></i>${message}`;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.transform = 'translateX(0)';
+            }, 100);
+            
+            setTimeout(() => {
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Download Project as ZIP
+        function downloadProject() {
+            showToast('Creating project ZIP file...', 'info');
+            
+            const zip = new JSZip();
+            const projectName = 'warehouse_tracking_system';
+            
+            // Create folder structure
+            const root = zip.folder(projectName);
+            const backend = root.folder('backend');
+            const routes = backend.folder('routes');
+            const frontend = root.folder('frontend');
+            const public = frontend.folder('public');
+            const src = frontend.folder('src');
+            const components = src.folder('components');
+            const styles = src.folder('styles');
+            const database = root.folder('database');
+            
+            // Add all backend files
+            backend.file('app.py', `# Main Flask application
+from flask import Flask, session
+from flask_cors import CORS
+from flask_session import Session
+import os
+
+# Import routes
+from routes.auth_routes import auth_bp
+from routes.product_routes import product_bp
+from routes.user_routes import user_bp
+
+# Initialize Flask application
+def create_app():
+    app = Flask(__name__)
+    
+    # Configuration
+    app.config['SECRET_KEY'] = 'warehouse_tracking_secret_key_2024'
+    app.config['SESSION_TYPE'] = 'filesystem'
+    app.config['SESSION_PERMANENT'] = False
+    app.config['SESSION_USE_SIGNER'] = True
+    
+    # Enable CORS for frontend communication
+    CORS(app, supports_credentials=True)
+    
+    # Initialize session
+    Session(app)
+    
+    # Register blueprints (routes)
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(product_bp)
+    app.register_blueprint(user_bp)
+    
+    return app
+
+# Create the application
+app = create_app()
+
+@app.route('/')
+def home():
+    return {
+        'message': 'Warehouse Delivery Tracking System API',
+        'version': '1.0.0',
+        'endpoints': {
+            'auth': ['/api/login', '/api/logout', '/api/check-auth'],
+            'products': ['/api/products', '/api/products/<order_id>', '/api/products/track/<order_id>'],
+            'users': ['/api/user/profile', '/api/user/dashboard', '/api/user/recent-products']
+        }
+    }
+
+@app.route('/api/health')
+def health_check():
+    return {
+        'status': 'healthy',
+        'service': 'Warehouse Tracking API',
+        'timestamp': '2024-01-01T00:00:00Z'
+    }
+
+if __name__ == '__main__':
+    print("Starting Warehouse Delivery Tracking System...")
+    print("Backend API will be available at: http://localhost:5000")
+    print("Make sure to run the frontend React app separately")
+    
+    app.run(
+        host='0.0.0.0',
+        port=5000,
+        debug=True,
+        threaded=True
+    )`);
+
+            backend.file('database.py', `import sqlite3
+import os
+from datetime import datetime, timedelta
+
+class Database:
+    def __init__(self, db_path='../database/warehouse.db'):
+        self.db_path = db_path
+        self.init_database()
+
+    def get_connection(self):
+        return sqlite3.connect(self.db_path)
+
+    def init_database(self):
+        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+        
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password TEXT NOT NULL,
+                role TEXT NOT NULL
+            )
+        ''')
+        
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS products (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                product_name TEXT NOT NULL,
+                order_id TEXT UNIQUE NOT NULL,
+                received_date DATE NOT NULL,
+                dispatch_date DATE,
+                delivery_address TEXT NOT NULL,
+                distance_km INTEGER NOT NULL,
+                estimated_days INTEGER NOT NULL,
+                estimated_delivery_date DATE NOT NULL,
+                delivered_date DATE,
+                status TEXT NOT NULL
+            )
+        ''')
+        
+        cursor.execute('''
+            INSERT OR IGNORE INTO users (username, password, role) 
+            VALUES ('admin', 'admin', 'admin')
+        ''')
+        cursor.execute('''
+            INSERT OR IGNORE INTO users (username, password, role) 
+            VALUES ('user', 'user', 'user')
+        ''')
+        
+        today = datetime.now().strftime('%Y-%m-%d')
+        estimated_delivery1 = (datetime.now() + timedelta(days=3)).strftime('%Y-%m-%d')
+        estimated_delivery2 = (datetime.now() + timedelta(days=2)).strftime('%Y-%m-%d')
+        
+        cursor.execute('''
+            INSERT OR IGNORE INTO products 
+            (product_name, order_id, received_date, delivery_address, distance_km, 
+             estimated_days, estimated_delivery_date, status) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', ('Laptop', 'ORD001', today, '123 Main St, New York, NY', 250, 3, estimated_delivery1, 'Received'))
+        
+        cursor.execute('''
+            INSERT OR IGNORE INTO products 
+            (product_name, order_id, received_date, dispatch_date, delivery_address, distance_km, 
+             estimated_days, estimated_delivery_date, status) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', ('Smartphone', 'ORD002', today, today, '456 Oak Ave, Los Angeles, CA', 150, 2, estimated_delivery2, 'In Transit'))
+        
+        conn.commit()
+        conn.close()
+
+    def authenticate_user(self, username, password):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT id, username, role FROM users 
+            WHERE username = ? AND password = ?
+        ''', (username, password))
+        
+        user = cursor.fetchone()
+        conn.close()
+        
+        if user:
+            return {
+                'id': user[0],
+                'username': user[1],
+                'role': user[2]
+            }
+        return None
+
+    def add_product(self, product_data):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        estimated_days = (product_data['distance_km'] + 99) // 100
+        estimated_delivery_date = (datetime.now() + timedelta(days=estimated_days)).strftime('%Y-%m-%d')
+        
+        cursor.execute('''
+            INSERT INTO products 
+            (product_name, order_id, received_date, delivery_address, distance_km, 
+             estimated_days, estimated_delivery_date, status) 
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            product_data['product_name'],
+            product_data['order_id'],
+            datetime.now().strftime('%Y-%m-%d'),
+            product_data['delivery_address'],
+            product_data['distance_km'],
+            estimated_days,
+            estimated_delivery_date,
+            product_data['status']
+        ))
+        
+        conn.commit()
+        product_id = cursor.lastrowid
+        conn.close()
+        
+        return product_id
+
+    def get_all_products(self):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT * FROM products ORDER BY received_date DESC
+        ''')
+        
+        products = []
+        for row in cursor.fetchall():
+            products.append({
+                'id': row[0],
+                'product_name': row[1],
+                'order_id': row[2],
+                'received_date': row[3],
+                'dispatch_date': row[4],
+                'delivery_address': row[5],
+                'distance_km': row[6],
+                'estimated_days': row[7],
+                'estimated_delivery_date': row[8],
+                'delivered_date': row[9],
+                'status': row[10]
+            })
+        
+        conn.close()
+        return products
+
+    def get_product_by_order_id(self, order_id):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        cursor.execute('''
+            SELECT * FROM products WHERE order_id = ?
+        ''', (order_id,))
+        
+        row = cursor.fetchone()
+        conn.close()
+        
+        if row:
+            return {
+                'id': row[0],
+                'product_name': row[1],
+                'order_id': row[2],
+                'received_date': row[3],
+                'dispatch_date': row[4],
+                'delivery_address': row[5],
+                'distance_km': row[6],
+                'estimated_days': row[7],
+                'estimated_delivery_date': row[8],
+                'delivered_date': row[9],
+                'status': row[10]
+            }
+        return None
+
+    def update_product_status(self, order_id, new_status):
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        update_fields = {'status': new_status}
+        
+        if new_status == 'In Transit':
+            update_fields['dispatch_date'] = datetime.now().strftime('%Y-%m-%d')
+        elif new_status == 'Delivered':
+            update_fields['delivered_date'] = datetime.now().strftime('%Y-%m-%d')
+        
+        set_clause = ', '.join([f"{field} = ?" for field in update_fields.keys()])
+        values = list(update_fields.values())
+        values.append(order_id)
+        
+        cursor.execute(f'''
+            UPDATE products SET {set_clause} WHERE order_id = ?
+        ''', values)
+        
+        conn.commit()
+        success = cursor.rowcount > 0
+        conn.close()
+        
+        return success`);
+
+            routes.file('auth_routes.py', `from flask import Blueprint, request, session, jsonify
+from database import Database
+from models import User
+
+auth_bp = Blueprint('auth', __name__)
+db = Database()
+
+@auth_bp.route('/api/login', methods=['POST'])
+def login():
+    try:
+        data = request.get_json()
+        
+        if not data or 'username' not in data or 'password' not in data:
+            return jsonify({
+                'success': False,
+                'message': 'Username and password are required'
+            }), 400
+        
+        username = data['username'].strip()
+        password = data['password'].strip()
+        
+        user_data = db.authenticate_user(username, password)
+        
+        if user_data:
+            user = User(user_data['id'], user_data['username'], user_data['role'])
+            
+            session['user_id'] = user.id
+            session['username'] = user.username
+            session['role'] = user.role
+            
+            return jsonify({
+                'success': True,
+                'user': user.to_dict(),
+                'message': f'Welcome {user.username}!'
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'message': 'Invalid username or password'
+            }), 401
+            
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Login error: {str(e)}'
+        }), 500
+
+@auth_bp.route('/api/logout', methods=['POST'])
+def logout():
+    try:
+        session.clear()
+        
+        return jsonify({
+            'success': True,
+            'message': 'Logged out successfully'
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Logout error: {str(e)}'
+        }), 500
+
+@auth_bp.route('/api/check-auth', methods=['GET'])
+def check_auth():
+    try:
+        if 'user_id' in session:
+            user = User(session['user_id'], session['username'], session['role'])
+            return jsonify({
+                'authenticated': True,
+                'user': user.to_dict()
+            })
+        else:
+            return jsonify({
+                'authenticated': False,
+                'user': None
+            })
+            
+    except Exception as e:
+        return jsonify({
+            'authenticated': False,
+            'user': None,
+            'message': f'Auth check error: {str(e)}'
+        }), 500`);
+
+            routes.file('product_routes.py', `from flask import Blueprint, request, session, jsonify
+from database import Database
+from models import Product
+
+product_bp = Blueprint('products', __name__)
+db = Database()
+
+def require_admin(f):
+    def decorated_function(*args, **kwargs):
+        if 'role' not in session or session['role'] != 'admin':
+            return jsonify({
+                'success': False,
+                'message': 'Admin access required'
+            }), 403
+        return f(*args, **kwargs)
+    decorated_function.__name__ = f.__name__
+    return decorated_function
+
+@product_bp.route('/api/products', methods=['GET'])
+@require_admin
+def get_all_products():
+    try:
+        products_data = db.get_all_products()
+        products = []
+        
+        for product_data in products_data:
+            product = Product(
+                product_data['id'],
+                product_data['product_name'],
+                product_data['order_id'],
+                product_data['received_date'],
+                product_data['dispatch_date'],
+                product_data['delivery_address'],
+                product_data['distance_km'],
+                product_data['estimated_days'],
+                product_data['estimated_delivery_date'],
+                product_data['delivered_date'],
+                product_data['status']
+            )
+            
+            product_dict = product.to_dict()
+            product_dict['is_delayed'] = product.is_delayed()
+            products.append(product_dict)
+        
+        return jsonify({
+            'success': True,
+            'products': products
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error fetching products: {str(e)}'
+        }), 500
+
+@product_bp.route('/api/products', methods=['POST'])
+@require_admin
+def add_product():
+    try:
+        data = request.get_json()
+        
+        required_fields = ['product_name', 'order_id', 'delivery_address', 'distance_km', 'status']
+        for field in required_fields:
+            if field not in data or not data[field]:
+                return jsonify({
+                    'success': False,
+                    'message': f'{field.replace("_", " ").title()} is required'
+                }), 400
+        
+        valid_statuses = ['Received', 'In Transit', 'Delivered']
+        if data['status'] not in valid_statuses:
+            return jsonify({
+                'success': False,
+                'message': f'Status must be one of: {", ".join(valid_statuses)}'
+            }), 400
+        
+        try:
+            distance_km = int(data['distance_km'])
+            if distance_km <= 0:
+                return jsonify({
+                    'success': False,
+                    'message': 'Distance must be a positive number'
+                }), 400
+        except (ValueError, TypeError):
+            return jsonify({
+                'success': False,
+                'message': 'Distance must be a valid number'
+            }), 400
+        
+        product_data = {
+            'product_name': data['product_name'].strip(),
+            'order_id': data['order_id'].strip(),
+            'delivery_address': data['delivery_address'].strip(),
+            'distance_km': distance_km,
+            'status': data['status']
+        }
+        
+        product_id = db.add_product(product_data)
+        
+        return jsonify({
+            'success': True,
+            'message': 'Product added successfully',
+            'product_id': product_id
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error adding product: {str(e)}'
+        }), 500
+
+@product_bp.route('/api/products/<order_id>', methods=['PUT'])
+@require_admin
+def update_product_status(order_id):
+    try:
+        data = request.get_json()
+        
+        if 'status' not in data:
+            return jsonify({
+                'success': False,
+                'message': 'Status is required'
+            }), 400
+        
+        valid_statuses = ['Received', 'In Transit', 'Delivered']
+        if data['status'] not in valid_statuses:
+            return jsonify({
+                'success': False,
+                'message': f'Status must be one of: {", ".join(valid_statuses)}'
+            }), 400
+        
+        success = db.update_product_status(order_id, data['status'])
+        
+        if success:
+            return jsonify({
+                'success': True,
+                'message': f'Product {order_id} status updated to {data["status"]}'
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'message': f'Product with order ID {order_id} not found'
+            }), 404
+            
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error updating product: {str(e)}'
+        }), 500
+
+@product_bp.route('/api/products/track/<order_id>', methods=['GET'])
+def track_product(order_id):
+    try:
+        product_data = db.get_product_by_order_id(order_id)
+        
+        if product_data:
+            product = Product(
+                product_data['id'],
+                product_data['product_name'],
+                product_data['order_id'],
+                product_data['received_date'],
+                product_data['dispatch_date'],
+                product_data['delivery_address'],
+                product_data['distance_km'],
+                product_data['estimated_days'],
+                product_data['estimated_delivery_date'],
+                product_data['delivered_date'],
+                product_data['status']
+            )
+            
+            product_dict = product.to_dict()
+            product_dict['is_delayed'] = product.is_delayed()
+            product_dict['progress_percentage'] = product.get_progress_percentage()
+            
+            return jsonify({
+                'success': True,
+                'product': product_dict,
+                'message': 'Product found'
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'message': f'Product with order ID {order_id} not found'
+            }), 404
+            
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error tracking product: {str(e)}'
+        }), 500`);
+
+            routes.file('user_routes.py', `from flask import Blueprint, request, session, jsonify
+from database import Database
+
+user_bp = Blueprint('users', __name__)
+db = Database()
+
+@user_bp.route('/api/user/profile', methods=['GET'])
+def get_user_profile():
+    try:
+        if 'user_id' not in session:
+            return jsonify({
+                'success': False,
+                'message': 'User not authenticated'
+            }), 401
+        
+        user_data = {
+            'id': session['user_id'],
+            'username': session['username'],
+            'role': session['role']
+        }
+        
+        return jsonify({
+            'success': True,
+            'user': user_data
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error fetching user profile: {str(e)}'
+        }), 500
+
+@user_bp.route('/api/user/dashboard', methods=['GET'])
+def get_user_dashboard():
+    try:
+        if 'user_id' not in session:
+            return jsonify({
+                'success': False,
+                'message': 'User not authenticated'
+            }), 401
+        
+        products_data = db.get_all_products()
+        
+        total_products = len(products_data)
+        delivered_count = sum(1 for p in products_data if p['status'] == 'Delivered')
+        in_transit_count = sum(1 for p in products_data if p['status'] == 'In Transit')
+        received_count = sum(1 for p in products_data if p['status'] == 'Received')
+        
+        stats = {
+            'total_products': total_products,
+            'delivered': delivered_count,
+            'in_transit': in_transit_count,
+            'received': received_count
+        }
+        
+        return jsonify({
+            'success': True,
+            'stats': stats
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error fetching dashboard data: {str(e)}'
+        }), 500
+
+@user_bp.route('/api/user/recent-products', methods=['GET'])
+def get_recent_products():
+    try:
+        if 'user_id' not in session:
+            return jsonify({
+                'success': False,
+                'message': 'User not authenticated'
+            }), 401
+        
+        products_data = db.get_all_products()
+        recent_products = products_data[:10]
+        
+        formatted_products = []
+        for product in recent_products:
+            formatted_products.append({
+                'order_id': product['order_id'],
+                'product_name': product['product_name'],
+                'status': product['status'],
+                'estimated_delivery_date': product['estimated_delivery_date']
+            })
+        
+        return jsonify({
+            'success': True,
+            'products': formatted_products
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error fetching recent products: {str(e)}'
+        }), 500`);
+
+            backend.file('requirements.txt', `Flask==2.3.3
+Flask-CORS==4.0.0
+Flask-Session==0.5.0
+Werkzeug==2.3.7`);
+
+            backend.file('README.md', `# Warehouse Tracking System - Backend
+
+Flask backend API for the Warehouse Delivery Tracking System.
+
+## Setup Instructions
+
+### Prerequisites
+- Python 3.8 or higher
+- pip (Python package manager)
+
+### Installation
+
+1. Navigate to backend directory:
+   \`\`\`bash
+   cd backend
+   \`\`\`
+
+2. Create virtual environment (recommended):
+   \`\`\`bash
+   python -m venv venv
+   source venv/bin/activate  # On Windows: venv\\Scripts\\activate
+   \`\`\`
+
+3. Install dependencies:
+   \`\`\`bash
+   pip install -r requirements.txt
+   \`\`\`
+
+4. Run the application:
+   \`\`\`bash
+   python app.py
+   \`\`\`
+
+5. Verify the API is running:
+   - Open http://localhost:5000 in your browser
+   - You should see API information
+
+## API Endpoints
+
+### Authentication
+- \`POST /api/login\` - User login
+- \`POST /api/logout\` - User logout
+- \`GET /api/check-auth\` - Check authentication status
+
+### Products (Admin Only)
+- \`GET /api/products\` - Get all products
+- \`POST /api/products\` - Add new product
+- \`PUT /api/products/<order_id>\` - Update product status
+
+### Products (Public)
+- \`GET /api/products/track/<order_id>\` - Track product by order ID
+
+### User Management
+- \`GET /api/user/profile\` - Get user profile
+- \`GET /api/user/dashboard\` - Get dashboard statistics
+- \`GET /api/user/recent-products\` - Get recent products
+
+## Database Schema
+
+The SQLite database is automatically created and initialized with:
+
+### Users Table
+- id (INTEGER PRIMARY KEY)
+- username (TEXT UNIQUE)
+- password (TEXT)
+- role (TEXT)
+
+### Products Table
+- id (INTEGER PRIMARY KEY)
+- product_name (TEXT)
+- order_id (TEXT UNIQUE)
+- received_date (DATE)
+- dispatch_date (DATE)
+- delivery_address (TEXT)
+- distance_km (INTEGER)
+- estimated_days (INTEGER)
+- estimated_delivery_date (DATE)
+- delivered_date (DATE)
+- status (TEXT)
+
+## Default Users
+
+- **Admin**: username=\`admin\`, password=\`admin\`
+- **User**: username=\`user\`, password=\`user\`
+
+## Sample Products
+
+Two sample products are automatically created:
+- ORD001: Laptop (Received)
+- ORD002: Smartphone (In Transit)
+
+## Development
+
+### Project Structure
+\`\`\`
+backend/
+├── app.py              # Main Flask application
+├── database.py         # Database operations
+├── models.py           # Data models
+├── routes/             # API route handlers
+│   ├── auth_routes.py
+│   ├── product_routes.py
+│   └── user_routes.py
+├── requirements.txt    # Python dependencies
+└── README.md
+\`\`\`
+
+### Key Features
+- Session-based authentication
+- Role-based access control
+- Auto-calculation of delivery estimates
+- Comprehensive error handling
+- CORS enabled for frontend integration
+
+### Environment Variables
+For production, set these environment variables:
+- \`SECRET_KEY\` - Flask secret key
+- \`DATABASE_URL\` - Database connection string
+
+## Testing
+
+Test the API endpoints using curl or Postman:
+
+\`\`\`bash
+# Test login
+curl -X POST http://localhost:5000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"admin","password":"admin"}'
+
+# Test product tracking
+curl http://localhost:5000/api/products/track/ORD001
+\`\`\`
+
+## Troubleshooting
+
+1. **Port already in use:** Change port in \`app.py\`
+2. **Database errors:** Delete \`../database/warehouse.db\` and restart
+3. **Import errors:** Ensure you're in the backend directory
+4. **CORS issues:** Check frontend is running on allowed origin
+`);
+
+            backend.file('models.py', `from datetime import datetime
+
+class User:
+    def __init__(self, id, username, role):
+        self.id = id
+        self.username = username
+        self.role = role
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'username': self.username,
+            'role': self.role
+        }
+
+class Product:
+    def __init__(self, id, product_name, order_id, received_date, dispatch_date, 
+                 delivery_address, distance_km, estimated_days, estimated_delivery_date, 
+                 delivered_date, status):
+        self.id = id
+        self.product_name = product_name
+        self.order_id = order_id
+        self.received_date = received_date
+        self.dispatch_date = dispatch_date
+        self.delivery_address = delivery_address
+        self.distance_km = distance_km
+        self.estimated_days = estimated_days
+        self.estimated_delivery_date = estimated_delivery_date
+        self.delivered_date = delivered_date
+        self.status = status
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'product_name': self.product_name,
+            'order_id': self.order_id,
+            'received_date': self.received_date,
+            'dispatch_date': self.dispatch_date,
+            'delivery_address': self.delivery_address,
+            'distance_km': self.distance_km,
+            'estimated_days': self.estimated_days,
+            'estimated_delivery_date': self.estimated_delivery_date,
+            'delivered_date': self.delivered_date,
+            'status': self.status
+        }
+
+    def is_delayed(self):
+        if self.status == 'Delivered':
+            return False
+        
+        try:
+            estimated_date = datetime.strptime(self.estimated_delivery_date, '%Y-%m-%d')
+            return estimated_date < datetime.now()
+        except (ValueError, TypeError):
+            return False
+
+    def get_progress_percentage(self):
+        status_progress = {
+            'Received': 33,
+            'In Transit': 66,
+            'Delivered': 100
+        }
+        return status_progress.get(self.status, 0)
+`);
+
+            // Add frontend files
+            const indexHtmlContent = document.documentElement.outerHTML;
+            public.file('index.html', indexHtmlContent);
+
+            frontend.file('package.json', `{
+  "name": "warehouse-tracking-frontend",
+  "version": "1.0.0",
+  "description": "React frontend for Warehouse Delivery Tracking System",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "react-scripts start",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-scripts": "5.0.1",
+    "axios": "^1.5.0",
+    "bootstrap": "^5.3.0",
+    "leaflet": "^1.9.4"
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  },
+  "proxy": "http://localhost:5000"
+}`);
+
+            frontend.file('README.md', `# Warehouse Delivery Tracking System - Frontend
+
+React frontend for the Warehouse Delivery Tracking System.
+
+## Setup Instructions
+
+### Prerequisites
+- Node.js 16+ and npm
+
+### Installation
+
+1. Navigate to frontend directory:
+   \`\`\`bash
+   cd frontend
+   \`\`\`
+
+2. Install dependencies:
+   \`\`\`bash
+   npm install
+   \`\`\`
+
+3. Start the React development server:
+   \`\`\`bash
+   npm start
+   \`\`\`
+
+4. Open your browser and navigate to:
+   http://localhost:3000
+
+## Features
+
+### Login Page
+- User authentication (admin/user)
+- Responsive design
+- Animated background
+
+### Admin Dashboard
+- Add new products
+- View all products table
+- Update product status
+- Color-coded status badges
+
+### User Dashboard
+- Track products by Order ID
+- View delivery progress
+- Interactive map
+- Delivery status details
+
+## Technology Stack
+
+- React 18
+- Bootstrap 5
+- Axios for API calls
+- Leaflet for maps
+- Geoapify for map tiles
+
+## API Integration
+
+The frontend connects to the Flask backend API at http://localhost:5000
+
+### Environment Variables
+
+Create a \`.env\` file in the frontend root:
+\`\`\`
+REACT_APP_API_URL=http://localhost:5000
+\`\`\`
+
+## Available Scripts
+
+- \`npm start\` - Start development server
+- \`npm run build\` - Build for production
+- \`npm test\` - Run tests
+- \`npm run eject\` - Eject from create-react-app
+
+## Project Structure
+\`\`\`
+frontend/
+├── public/
+│   └── index.html
+├── src/
+│   ├── App.js
+│   ├── index.js
+│   ├── components/
+│   │   ├── Login.js
+│   │   ├── AdminDashboard.js
+│   │   ├── UserDashboard.js
+│   │   ├── ProductForm.js
+│   │   └── ProductTable.js
+│   └── styles/
+│       └── style.css
+├── package.json
+└── README.md
+\`\`\`
+
+## Development
+
+### Component Architecture
+- **Login**: Authentication component
+- **AdminDashboard**: Main admin interface
+- **UserDashboard**: User tracking interface
+- **ProductForm**: Add product form
+- **ProductTable**: Products data table
+
+### Styling
+- Custom CSS with CSS variables
+- Glassmorphism design
+- Responsive layout
+- Mobile-first approach
+
+## Deployment
+
+### Build for Production
+\`\`\`bash
+npm run build
+\`\`\`
+
+### Serve with Static Server
+\`\`\`bash
+npm install -g serve
+serve -s build
+\`\`\`
+
+## Troubleshooting
+
+1. **CORS errors**: Ensure backend is running and CORS is enabled
+2. **API connection failed**: Check backend URL in environment variables
+3. **Map not loading**: Verify Geoapify API key
+4. **Build errors**: Check Node.js version (requires 16+)
+
+## Support
+
+For issues or questions, check the browser console for errors and ensure both backend and frontend servers are running.
+`);
+
+            // Create placeholder files for React structure
+            src.file('App.js', '// React App component would be here\n// This is a placeholder for the full React implementation\nexport default function App() {\n  return <div>Warehouse Delivery Tracking System</div>;\n}');
+
+            src.file('index.js', '// React index file\nimport React from "react";\nimport ReactDOM from "react-dom/client";\nimport App from "./App";\n\nconst root = ReactDOM.createRoot(document.getElementById("root"));\nroot.render(<App />);');
+
+            components.file('Login.js', '// Login component\nexport default function Login() {\n  return <div>Login Component</div>;\n}');
+
+            components.file('AdminDashboard.js', '// Admin Dashboard component\nexport default function AdminDashboard() {\n  return <div>Admin Dashboard Component</div>;\n}');
+
+            components.file('UserDashboard.js', '// User Dashboard component\nexport default function UserDashboard() {\n  return <div>User Dashboard Component</div>;\n}');
+
+            components.file('ProductForm.js', '// Product Form component\nexport default function ProductForm() {\n  return <div>Product Form Component</div>;\n}');
+
+            components.file('ProductTable.js', '// Product Table component\nexport default function ProductTable() {\n  return <div>Product Table Component</div>;\n}');
+
+            styles.file('style.css', '/* Custom styles for the React application */\n:root {\n  --primary-color: #00b4d8;\n  --secondary-color: #0077b6;\n}');
+
+            // Add root files
+            root.file('README.md', `# Warehouse Delivery Tracking System
+
+A complete full-stack warehouse delivery tracking system with Flask backend and React frontend.
+
+## Project Structure
+
+\`\`\`
+warehouse_tracking_system/
+├── backend/                 # Flask API backend
+├── frontend/               # React frontend
+├── database/               # SQLite database
+├── README.md              # This file
+└── .gitignore
+\`\`\`
+
+## Quick Start
+
+### Backend Setup
+
+1. Navigate to backend directory:
+   \`\`\`bash
+   cd backend
+   \`\`\`
+
+2. Install Python dependencies:
+   \`\`\`bash
+   pip install -r requirements.txt
+   \`\`\`
+
+3. Run the Flask server:
+   \`\`\`bash
+   python app.py
+   \`\`\`
+   Backend will be available at: http://localhost:5000
+
+### Frontend Setup
+
+1. Navigate to frontend directory:
+   \`\`\`bash
+   cd frontend
+   \`\`\`
+
+2. Install Node.js dependencies:
+   \`\`\`bash
+   npm install
+   \`\`\`
+
+3. Start the React development server:
+   \`\`\`bash
+   npm start
+   \`\`\`
+   Frontend will be available at: http://localhost:3000
+
+## Features
+
+### Admin Features
+- Secure login authentication
+- Add new products with delivery details
+- Update product delivery status
+- View all products with color-coded status
+- Automatic delay detection
+
+### User Features
+- Track products by Order ID
+- View delivery status and progress
+- Interactive map showing delivery route
+- Real-time status updates
+
+### Technical Features
+- RESTful API with Flask
+- React.js frontend with Bootstrap
+- SQLite database
+- Geoapify map integration
+- Responsive design
+
+## Demo Credentials
+
+- **Admin**: username: \`admin\`, password: \`admin\`
+- **User**: username: \`user\`, password: \`user\`
+
+## API Endpoints
+
+- \`POST /api/login\` - User authentication
+- \`POST /api/products\` - Add new product
+- \`PUT /api/products/<order_id>\` - Update product status
+- \`GET /api/products/track/<order_id>\` - Track product by order ID
+- \`GET /api/products\` - Get all products (admin only)
+
+## Database Schema
+
+### Users Table
+- id (Primary Key)
+- username (String)
+- password (String)
+- role (String: 'admin' or 'user')
+
+### Products Table
+- id (Primary Key)
+- product_name (String)
+- order_id (String, Unique)
+- received_date (Date)
+- dispatch_date (Date, Nullable)
+- delivery_address (String)
+- distance_km (Integer)
+- estimated_days (Integer)
+- estimated_delivery_date (Date)
+- delivered_date (Date, Nullable)
+- status (String: 'Received', 'In Transit', 'Delivered')
+
+## Development
+
+### Backend Development
+- Built with Flask and SQLite
+- CORS enabled for frontend integration
+- Session-based authentication
+- Error handling and validation
+
+### Frontend Development
+- Built with React.js and Bootstrap
+- Axios for API calls
+- Component-based architecture
+- Responsive design
+
+## Support
+
+For issues or questions, check the browser console for errors and ensure both backend and frontend servers are running.
+`);
+
+            root.file('.gitignore', `# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+venv/
+
+# Database
+database/*.db
+
+# Environment variables
+.env
+
+# Build outputs
+build/
+dist/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+`);
+
+            // Generate and download the ZIP
+            zip.generateAsync({type: 'blob'}).then(function(content) {
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(content);
+                link.download = 'warehouse_tracking_system.zip';
+                link.click();
+                showToast('Project downloaded successfully!', 'success');
+            }).catch(function(error) {
+                showToast('Error creating ZIP file: ' + error.message, 'error');
+            });
+        }
+
+        // Initialize animations
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add entrance animations
+            const animatedElements = document.querySelectorAll('.glass-card');
+            animatedElements.forEach((el, index) => {
+                setTimeout(() => {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(50px)';
+                    el.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+                    
+                    setTimeout(() => {
+                        el.style.opacity = '1';
+                        el.style.transform = 'translateY(0)';
+                    }, 100);
+                }, index * 100);
+            });
+        });
+    </script>
+<script defer="" src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;cfb6543e268d4ceb92c8170675caa481&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}" crossorigin="anonymous"></script>
+
+
+    
+
+<div style="position: fixed; top: 100px; right: 30px; z-index: 9999; padding: 16px 24px; border-radius: 16px; color: white; font-weight: 600; box-shadow: rgba(0, 0, 0, 0.2) 0px 20px 60px; transform: translateX(100%); transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1); background: linear-gradient(135deg, rgb(0, 180, 216), rgb(0, 119, 182));"><i class="bi bi-info-circle me-2"></i>Creating project ZIP file...</div></body></html>
